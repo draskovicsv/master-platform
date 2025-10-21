@@ -1,0 +1,2 @@
+network_cidr: 10.244.0.0/16
+user_for_root_privileges: vukadin

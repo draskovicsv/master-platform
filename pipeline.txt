@@ -1,0 +1,11 @@
+1. terraform apply
+2. create-ansible-inventory.sh
+3. ansible k8s_all_setup_k8s.yml - instaliranje k8s paketa na svim cvorovima klastera
+4. ansible k8s_all_setup_node_exporter.yml - instaliranje node exporter cvorovima klastera
+5. k8s_master_init.yml - kubeadm init komanda - bilo bi dobro kada bi kao output mogla da da kubectl join komandu
+6. k8s_nodes.yml - zahtevaju kubectl join komandu
+7. k8s_master_ingress_and_deploy.yml - pokretanje ingress-a i instaliranje charta koji ce se vrteti u klasteru
+
+
+1. ansible pg_prometheus.yml - instaliranje prometheus - zahteva IP adrese za cvorove sa Node Exporter
+2. ansible pg_grafana.yml - instaliranje grafana

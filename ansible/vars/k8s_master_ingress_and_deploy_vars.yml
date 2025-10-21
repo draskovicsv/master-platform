@@ -1,0 +1,7 @@
+metallb_config_file_path: ./configurations/metallb-config.yaml
+helm_repo_local_name: nginx-chart-repo
+helm_repo_url: https://draskovicsv.github.io/nginx-chart
+helm_chart_release_name: nginx-chart-release
+helm_chart_name: nginx-chart
+user: vukadin
+# interface_values_file_path: ./configurations/interface_values.yaml

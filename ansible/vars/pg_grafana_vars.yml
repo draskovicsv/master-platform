@@ -1,0 +1,3 @@
+grafana_datasources_file_path: ./configurations/grafana_datasources.yml
+grafana_dashboards_file_path: ./configurations/grafana_dashboards.yml
+grafana_user: vukadin

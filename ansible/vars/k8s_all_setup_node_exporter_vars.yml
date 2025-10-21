@@ -1,0 +1,4 @@
+node_exporter_version: 1.9.1
+node_exporter_os: linux
+node_exporter_arch: amd64
+node_exporter_service_file_path: ./configurations/node_exporter.service

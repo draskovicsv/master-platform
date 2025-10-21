@@ -1,0 +1,51 @@
+- hosts: pg
+  become: yes
+  vars_files:
+    - ./vars/k8s_all_nodes_ip_addresses_vars.yml
+  tasks:
+    - name: Download prometheus
+      get_url:
+        url: https://github.com/prometheus/prometheus/releases/download/v2.55.0/prometheus-2.55.0.linux-amd64.tar.gz
+        dest: /tmp/prometheus.tar.gz
+        mode: '0644'
+
+    - name: Extract prometheus
+      unarchive:
+        src: /tmp/prometheus.tar.gz
+        dest: /usr/local/bin
+        remote_src: true
+
+    - name: Create data dir
+      file:
+        path: /var/lib/prometheus
+        state: directory
+        owner: vukadin
+        group: vukadin
+        mode: '0755'
+
+    - name: Create configuration dir
+      file:
+        path: /etc/prometheus
+        state: directory
+        mode: '0755'
+
+    - name: Generate prometheus.yml from jinja file
+      ansible.builtin.template:
+        src: configurations/prometheus.yml.j2
+        dest: /etc/prometheus/prometheus.yml
+        owner: vukadin
+        group: vukadin
+        mode: '0644'
+
+    - name: Create Prometheus service
+      copy: 
+        dest: /etc/systemd/system/prometheus.service
+        src: ./configurations/prometheus.service
+        mode: '0755'
+
+    - name: Reload systemd, enable and start Prometheus
+      systemd:
+        name: prometheus
+        daemon_reload: yes
+        enabled: yes
+        state: started

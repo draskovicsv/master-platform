@@ -1,0 +1,74 @@
+- hosts: pg
+  become: yes
+  vars_files:
+    - ./vars/pg_grafana_vars.yml
+  tasks:
+    - name: Update apt
+      apt: 
+        update_cache: yes
+
+    - name: Install required packages
+      apt:
+        name:
+          - apt-transport-https
+          - software-properties-common
+          - wget
+        state: present
+        update_cache: yes
+
+    - name: Download Grafana GPG key
+      shell: |
+        curl -fsSL https://apt.grafana.com/gpg.key | sudo gpg --dearmor | sudo tee /etc/apt/keyrings/grafana.gpg > /dev/null
+
+    - name: Add Grafana apt repository
+      shell: |
+        echo 'deb [signed-by=/etc/apt/keyrings/grafana.gpg] https://apt.grafana.com stable main' | sudo tee -a /etc/apt/sources.list.d/grafana.list
+
+    - name: Update cache
+      apt: 
+        update_cache: yes
+
+    - name: Install grafana
+      apt:
+        name: grafana
+        state: present
+        update_cache: yes
+      
+    - name: Copy Grafana data sources configuration
+      copy:
+        src: "{{ grafana_datasources_file_path }}"
+        dest: /etc/grafana/provisioning/datasources/prometheus.yml
+        owner: "{{ grafana_user }}"
+        group: "{{ grafana_user }}"
+        mode: '0644'
+
+    - name: Create node_exporter dir
+      file:
+        path: /var/lib/grafana/dashboards/node_exporter
+        state: directory
+        owner: "{{ grafana_user }}"
+        group: "{{ grafana_user }}"
+        mode: '0755'
+
+    - name: Upload Node Exporter dashboard JSON
+      get_url:
+        url: https://grafana.com/api/dashboards/1860/revisions/32/download
+        dest: /var/lib/grafana/dashboards/node_exporter/node_exporter_full.json
+        owner: "{{ grafana_user }}"
+        group: "{{ grafana_user }}"
+        mode: '0644'
+
+    - name: Upload dashboard provisioning YAML
+      copy:
+        src: "{{ grafana_dashboards_file_path }}"
+        dest: /etc/grafana/provisioning/dashboards/node_exporter.yml
+        owner: "{{ grafana_user }}"
+        group: "{{ grafana_user }}"
+        mode: '0644'
+
+    - name: Start grafana
+      systemd:
+        name: grafana-server
+        daemon_reload: yes
+        enabled: yes
+        state: started

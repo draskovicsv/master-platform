@@ -1,0 +1,93 @@
+- hosts: k8s-master
+  become: yes
+  vars_files:
+    - ./vars/k8s_master_ingress_and_deploy_vars.yml
+  tasks:
+    - name: Install MetalLB
+      become: false
+      shell: |
+        kubectl apply -f https://raw.githubusercontent.com/metallb/metallb/v0.14.5/config/manifests/metallb-native.yaml --wait
+
+    - name: Copy MetalLB configuration - IP pool and L2Advertisement
+      become: false
+      copy:
+        src: "{{ metallb_config_file_path }}"
+        dest: ~/metallb-config.yaml
+        mode: '0644'
+        
+    - name: Wait for MetalLB pods to be ready
+      become: false
+      ansible.builtin.command: kubectl -n metallb-system wait --for=condition=ready pod --all --timeout=600s
+      register: wait_result
+      changed_when: false
+    
+    - name: Apply MetalLB configuration
+      become: false
+      shell: |
+        kubectl apply -f ~/metallb-config.yaml
+
+    - name: Install packages for Helm installation
+      apt:
+        name: 
+          - gpg
+          - apt-transport-https
+          - curl
+        state: present
+
+    - name: Download Helm GPG key
+      shell: |
+        curl -fsSL https://packages.buildkite.com/helm-linux/helm-debian/gpgkey | gpg --dearmor | sudo tee /usr/share/keyrings/helm.gpg > /dev/null
+
+    - name: Add Helm apt repository
+      shell: |
+        echo "deb [signed-by=/usr/share/keyrings/helm.gpg] https://packages.buildkite.com/helm-linux/helm-debian/any/ any main" | sudo tee /etc/apt/sources.list.d/helm-stable-debian.list
+
+    - name: Update apt cache
+      apt:
+        update_cache: yes
+
+    - name: Install Helm
+      apt:
+        name:
+          - helm
+        state: present
+
+    - name: Add helm repository for NGNIX Ingress controller
+      shell: |
+        helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx && helm repo update
+
+    - name: Install ingress-nginx
+      command: >
+        helm install ingress-nginx ingress-nginx/ingress-nginx
+        --namespace ingress-nginx --create-namespace
+        --set controller.service.type=LoadBalancer
+      environment:
+        KUBECONFIG: /etc/kubernetes/admin.conf
+
+    - name: Add helm repository for application
+      become: false
+      shell: |
+        helm repo add {{ helm_repo_local_name }} {{ helm_repo_url }} && helm repo update
+
+    - name: Sleep 30 seconds before deployment
+      shell: |
+        sleep 30
+
+    # - name: Copy interface_values.yaml file
+    #   become: false
+    #   copy:
+    #     src: "{{ interface_values_file_path }}"
+    #     dest: ~/custom-values.yaml
+    #     mode: '0644'
+
+    # - name: Deploy application
+    #   become: false
+    #   shell: |
+    #     helm install {{ helm_chart_release_name }} {{ helm_repo_local_name }}/{{ helm_chart_name }} -f ~/custom-values.yaml
+
+
+    - name: Deploy application
+      become: false
+      shell: |
+        helm install {{ helm_chart_release_name }} {{ helm_repo_local_name }}/{{ helm_chart_name }}
+

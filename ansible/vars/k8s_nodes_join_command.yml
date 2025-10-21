@@ -1,0 +1,1 @@
+kubeadm_join_command: kubeadm join 10.10.3.241:6443 --token 145wpw.wzs7k3bvw30ylqfy --discovery-token-ca-cert-hash sha256:92e04f28ab07d23417141d872d70c653b5c2ae27885c4853def20a1a265447f2 
